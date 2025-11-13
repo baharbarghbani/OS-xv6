@@ -7,6 +7,7 @@
 #include "proc.h"
 #include "vm.h"
 
+
 uint64
 sys_exit(void)
 {
@@ -107,3 +108,42 @@ sys_uptime(void)
   release(&tickslock);
   return xticks;
 }
+
+uint64
+sys_top(void)
+{
+  struct proc *p;
+
+  printf("PID\tCommand\t\tSize of Process Memory\n");
+
+  for(p = proc; p < &proc[NPROC]; p++) {
+    if(p->state != UNUSED) {
+      printf("%d\t%s\t\t%ld\n", p->pid, p->name, p->sz);
+    }
+  }
+
+  return 0;
+}
+
+uint64
+sys_next_process(void)
+{
+  int before_pid;
+  struct process_data temp;
+  struct process_data *proc_data;
+
+  argint(0, &before_pid);
+  argaddr(1, (uint64*)&proc_data);
+  
+  int result = next_process(before_pid, proc_data);
+  if (result > 0){
+    int copy_result = copyout(myproc()->pagetable, (uint64)proc_data, (char*)&temp, sizeof(temp));
+    if (copy_result < 0){
+      return 0;
+    }
+    return 1;
+  }
+  return 0;
+  
+}
+

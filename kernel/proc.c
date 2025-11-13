@@ -688,3 +688,52 @@ procdump(void)
     printf("\n");
   }
 }
+
+int next_process(int before_pid, struct process_data *proc_data) {
+    struct proc *p;
+    int found = 0;
+    for (p = proc; p < &proc[NPROC]; p++) {
+        if (!found && before_pid==0){
+          found=1;
+          continue;
+        }
+        if (!found && p->pid == before_pid){
+          found = 1;
+          continue;
+        }
+
+        if (found && p->pid > before_pid) {
+            if (before_pid == 0){
+              p = p->parent;
+            }
+            proc_data->pid = p->pid;
+            proc_data->parent_id = p->parent ? p->parent->pid : -1;
+            switch (p->state)
+              {
+              case UNUSED:
+                proc_data -> state = UNUSED;
+                break;
+              case USED:
+                proc_data -> state = USED;
+                break;
+              case SLEEPING:
+                proc_data -> state = SLEEPING;
+                break;
+              case RUNNABLE:
+                proc_data-> state = RUNNABLE;
+                break;
+              case RUNNING:
+                proc_data -> state = RUNNING;
+                break;
+              case ZOMBIE:
+                proc_data -> state = ZOMBIE;
+              default:
+                break;
+              }
+            proc_data->heap_size = p->sz;
+            strncpy(proc_data->name, p->name, sizeof(proc_data->name));
+            return 1;
+        }
+    }
+    return 0;
+}
